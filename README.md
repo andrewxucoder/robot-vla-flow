@@ -1,8 +1,8 @@
 # robot-vla-flow
 
-> 面向**机器人操作(manipulation)**的 VLA(Vision-Language-Action)**研究框架**:统一的 policy 接口下挂 ACT / Diffusion / Flow 三类动作策略,接 RoboMimic 真 mujoco 闭环,串起语言条件、VLM backbone、learned reward、DPO 与 world-model 一致性分析。三仓 Physical Intelligence 生态中的**机器人域**(与 [driving-vla-flow](../driving-vla-flow/) 驾驶域平级,共享 [embodied-world-model](../embodied-world-model/) 枢纽)。
+> 面向**机器人操作(manipulation)的 VLA(Vision-Language-Action)研究框架:统一的 policy 接口下挂 ACT / Diffusion / Flow 三类动作策略,接 RoboMimic 真 mujoco 闭环,串起语言条件、VLM backbone、learned reward、DPO 与 world-model 一致性分析。三仓 Physical Intelligence 生态中的机器人域**(与 driving-vla-flow 驾驶域平级,共享 embodied-world-model枢纽)。
 
-**系统级主线**:生成式策略「提议」、外部验证器「把关」——本仓让 **world model / learned reward** 充当动作的 verifier 与偏好源;与 driving 共用同一信念,由 [embodied-world-model](../embodied-world-model/) 作统一评价器,把「生成 + 验证」闭环回流到两域。
+**系统级主线**:生成式策略「提议」、外部验证器「把关」——本仓让 **world model / learned reward** 充当动作的 verifier 与偏好源;与 driving 共用同一信念,由 embodied-world-model 作统一评价器,把「生成 + 验证」闭环回流到两域。
 
 ## TL;DR — 是什么 / 不是什么
 
@@ -14,16 +14,18 @@
 
 每一行 = 一项**已实现的能力** + 它**支持开展的实验** + 当前**想法验证状态**(✅ 已验证 / 🟡 跑通待量化 / 🟢 接口就位待真跑):
 
-| 能力 | 能开展的实验 | 状态 |
-|---|---|---|
-| ACT / Diffusion / Flow 三类操作策略(共享 `BasePolicy`) | 同接口下三策略**公平对比** | ✅ |
-| RoboMimic Lift **真 mujoco 闭环**(`robosuite` 1.5) | closed-loop success rate | 🟡 success 0%(见下) |
-| 多任务 + instruction templates + 语言增强 encoder | 语言条件多任务 | ✅ |
-| VLM backbone(Qwen3-VL-2B / SigLIP,frozen / LoRA) | VLM vs 简单 encoder | ✅ |
-| Learned RM + 4 类扰动 + Flow-DPO | 偏好优化 | 🟡 gate 在 baseline>0 |
+
+| 能力                                                | 能开展的实验                          | 状态                   |
+| ------------------------------------------------- | ------------------------------- | -------------------- |
+| ACT / Diffusion / Flow 三类操作策略(共享 `BasePolicy`)    | 同接口下三策略**公平对比**                 | ✅                    |
+| RoboMimic Lift **真 mujoco 闭环**(`robosuite` 1.5)   | closed-loop success rate        | 🟡 success 0%(见下)    |
+| 多任务 + instruction templates + 语言增强 encoder        | 语言条件多任务                         | ✅                    |
+| VLM backbone(Qwen3-VL-2B / SigLIP,frozen / LoRA)  | VLM vs 简单 encoder               | ✅                    |
+| Learned RM + 4 类扰动 + Flow-DPO                     | 偏好优化                            | 🟡 gate 在 baseline>0 |
 | World Model 集成(`WorldModelSim` + cross-sim 一致性工具) | WM-vs-sim 一致性 / verifier rerank | 🟡 gated on baseline |
-| `RobotSimulator` Protocol + SimplerEnv adapter | 跨 sim 评测 | 🟢 simpler_env 未装 |
-| LeRobot 真机接口 + workspace/max-delta 双安全闸 | sim2real 小步验证 | 🟢 待硬件 |
+| `RobotSimulator` Protocol + SimplerEnv adapter    | 跨 sim 评测                        | 🟢 simpler_env 未装    |
+| LeRobot 真机接口 + workspace/max-delta 双安全闸           | sim2real 小步验证                   | 🟢 待硬件               |
+
 
 研究入口落点:训练 / 评测 / RM / DPO 走 `scripts/`(9 个 CLI)。
 
@@ -56,16 +58,17 @@ $ROBOT_PY scripts/eval_policy.py --checkpoint outputs/robomimic_lift_flow/model.
 
 三个平级模块 + 一个共享枢纽:
 
-| repo | 角色 | 关注 |
-|---|---|---|
-| [driving-vla-flow](../driving-vla-flow/) | 驾驶域 VLA 规划 | trajectory flow/diffusion · VLM-as-constraint · BoN · Flow-DPO |
-| **robot-vla-flow**(本仓) | 机器人操作域 VLA | ACT/Diffusion/Flow policy · learned RM · DPO · 真闭环 rollout |
-| [embodied-world-model](../embodied-world-model/) | **共享枢纽** | 跨域 latent world model · 闭环 simulator · WM-based 偏好信号源 |
+
+| repo                                                                                   | 角色         | 关注                                                             |
+| -------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------- |
+| [driving-vla-flow](https://github.com/andrewxucoder/driving-vla-flow/tree/dev)         | 驾驶域 VLA 规划 | trajectory flow/diffusion · VLM-as-constraint · BoN · Flow-DPO |
+| **robot-vla-flow**(本仓)                                                                 | 机器人操作域 VLA | ACT/Diffusion/Flow policy · learned RM · DPO · 真闭环 rollout     |
+| [embodied-world-model](https://github.com/andrewxucoder/embodied-world-model/tree/dev) | **共享枢纽**   | 跨域 latent world model · 闭环 simulator · WM-based 偏好信号源          |
+
 
 **与本仓的具体耦合**: `WorldModelSim` adapter 把 em-wm 的 world model 包成 `RobotSimulator`,用于 verifier-guided action selection 与 WM-vs-sim 一致性(cross-sim L2 / Spearman);WM-based preference pairs 由 em-wm 产出、喂入本仓 DPO。`BasePolicy` / `@dataclass` schema / DPO 抽象与 driving-vla-flow 对齐。
 
 > **共享 core 现状**:`embodied_flow_core` 目前是 em-wm 内部抽象的 尚未独立分发。
-
 
 ## 明确边界(Out of Scope)
 
